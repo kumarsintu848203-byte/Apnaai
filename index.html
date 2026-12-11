@@ -219,6 +219,30 @@ select.fld{appearance:auto}
 .mrow.sel{background:var(--chip)}.mrow:active{background:var(--chip)}
 .newb{margin-left:auto;font-size:.74rem;padding:3px 10px;border-radius:99px;background:var(--mintbg);color:var(--mint);font-weight:700}
 .mdv{height:1px;background:var(--line);margin:10px var(--gxr) 10px var(--gx)}
+.screen.drawer{background:transparent}
+.drawer .scrim{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;transition:opacity .26s}
+.drawer.in .scrim{opacity:1}
+.drawer .dr{position:absolute;top:0;bottom:0;left:0;width:83%;max-width:360px;background:var(--bg);display:flex;flex-direction:column;transform:translateX(-100%);transition:transform .26s cubic-bezier(.2,.8,.2,1);border-radius:0 22px 22px 0;box-shadow:0 0 30px rgba(0,0,0,.45);padding-top:env(safe-area-inset-top,0px)}
+.drawer.in .dr{transform:none}
+.drawer.out{opacity:1}.drawer.out .dr{transform:translateX(-100%)}.drawer.out .scrim{opacity:0}
+.dr-h{display:flex;align-items:center;justify-content:space-between;padding:16px 14px 8px 20px;flex:none}
+.dr-h .xb{background:none}
+.dr-s{flex:1;min-height:0;overflow-y:auto}
+.drawer .mrows{padding:4px 10px;gap:2px}
+.drawer .mrow{min-height:46px;font-size:1rem;gap:14px;padding:0 12px;border-radius:12px}
+.drawer .mdv{margin:8px 20px}
+.mh2{padding:6px 22px;color:var(--sub);font-size:.84rem;font-weight:600}
+.drawer .chatl{padding:0 10px 16px}
+.drawer .chat{min-height:44px;gap:12px;padding:0 12px;color:var(--text2)}
+.drawer .chat svg{flex:none;color:var(--sub)}
+.drawer .chat .ct{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.drawer .chat.on{background:var(--chip);color:var(--text)}
+.drawer .chat.more{color:var(--sub)}
+.drawer .hint{padding:8px 14px;font-size:.78rem;color:var(--dim)}
+.dr-f{display:flex;align-items:center;justify-content:space-between;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);flex:none}
+.av{width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--onacc);display:grid;place-items:center;font-weight:800;font-size:1.15rem}
+.npill{display:flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:99px;border:0;background:#fff;color:#111;font:inherit;font-weight:700;font-size:.98rem;cursor:pointer}
+.npill:active{opacity:.8}
 .mh{display:flex;gap:8px;align-items:center;padding:6px calc(var(--gx) + 14px);color:var(--sub);font-size:.88rem;font-weight:600}
 .chatl{display:flex;flex-direction:column;padding:0 var(--gxr) 24px var(--gx)}
 .chat{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 14px;border:0;background:none;color:var(--text2);font:inherit;text-align:left;border-radius:12px;cursor:pointer;width:100%}
@@ -2060,16 +2084,23 @@ function mrow(i,t,o={}){
   return `<button class="mrow${o.sel?' sel':''}"${at}>${ic(i,22)}<span class="mt">${t}</span>${o.badge?`<span class="newb">${o.badge}</span>`:''}</button>`;
 }
 const SAMPLE_CHATS=['परीक्षा की तैयारी के टिप्स','बिज़नेस प्लान का ड्राफ़्ट','हिंदी निबंध: मेरा गाँव','Python में लूप समझाओ'];
-SCREENS.menu={from:'left',render(node){
+SCREENS.menu={from:'none',cls:'drawer',render(node){
   const list=listChats();
-  const proj=c=>c.project?`<span class="cproj">${esc(c.project)}</span>`:'';
+  const act=typeof cur!=='undefined'&&cur?cur.id:'';
+  const rec=list.slice(0,8);
+  const nr=(i,t,o)=>mrow(i,t,o);
   node.innerHTML=`
-  <div class="menu-h"><div class="logo">Apna <span>AI</span></div><button class="xb" data-back aria-label="बंद करें">${ic('close',20)}</button></div>
-  <div class="scroll"><div class="mrows">
-    ${mrow('edit','नई चैट',{sel:true,act:'new'})}${mrow('search','चैट खोजें',{go:'search'})}${mrow('image','इमेज बनाना',{go:'t_image'})}${mrow('video','वीडियो बनाना',{go:'t_video',badge:'नया'})}${mrow('clip','फ़ाइल अपलोड',{act:'upload'})}${mrow('palette','दिखावट और थीम',{go:'s_appearance'})}${mrow('gear','सेटिंग्स',{go:'settings'})}${mrow('help','मदद और फ़ीडबैक',{go:'s_help'})}
-  </div><div class="mdv"></div>
-  <div class="mh">${ic('history',18)}चैट हिस्ट्री</div>
-  <div class="chatl">${list.length?list.map(c=>`<button class="chat" data-act="open" data-id="${c.id}">${c.pinned?ic('pin',14):''}<span class="ct">${esc(c.title)}</span>${proj(c)}</button>`).join(''):SAMPLE_CHATS.map(s=>`<button class="chat" data-act="ex" data-v="${esc(s)}"><span class="ct">${esc(s)}</span></button>`).join('')+`<div class="hint">ऊपर वाले उदाहरण हैं — दबाने पर नई चैट शुरू होगी। आपकी असली चैट यहाँ जुड़ती जाएँगी।</div>`}</div></div>`;
+  <div class="scrim" data-back></div>
+  <aside class="dr" role="dialog" aria-label="मेन्यू">
+    <div class="dr-h"><div class="logo">Apna <span>AI</span></div><button class="xb" data-go="search" aria-label="चैट खोजें">${ic('search',20)}</button></div>
+    <div class="dr-s scroll">
+      <div class="mrows">${nr('image','इमेज बनाना',{go:'t_image'})}${nr('video','वीडियो बनाना',{go:'t_video',badge:'नया'})}${nr('clip','फ़ाइल अपलोड',{act:'upload'})}${nr('palette','दिखावट और थीम',{go:'s_appearance'})}${nr('gear','सेटिंग्स',{go:'settings'})}${nr('help','मदद और फ़ीडबैक',{go:'s_help'})}</div>
+      <div class="mdv"></div>
+      <div class="mh2">हाल की चैट</div>
+      <div class="chatl">${rec.length?rec.map(c=>`<button class="chat${c.id===act?' on':''}" data-act="open" data-id="${c.id}">${ic('chat',18)}<span class="ct">${esc(c.title)}</span></button>`).join('')+(list.length>8?`<button class="chat more" data-go="search"><span class="ct">सभी देखें</span>${ic('chev',16)}</button>`:''):SAMPLE_CHATS.map(s=>`<button class="chat" data-act="ex" data-v="${esc(s)}">${ic('chat',18)}<span class="ct">${esc(s)}</span></button>`).join('')+`<div class="hint">ऊपर वाले उदाहरण हैं — दबाने पर नई चैट शुरू होगी।</div>`}</div>
+    </div>
+    <div class="dr-f"><div class="av">अ</div><button class="npill" data-act="new">${ic('plus',18)}<span>नई चैट</span></button></div>
+  </aside>`;
   wire(node,{act:{
     new:()=>{newChat();goHome();paintFeed(true);setSendIcon()},
     upload:async()=>{const f=await pickFiles({multiple:true,accept:'.txt,.md,.csv,.tsv,.json,.html,.xml,.py,.js,.ts,.java,.kt,.c,.cpp,.pdf,.docx,.xlsx,.xls,.png,.jpg,.jpeg,.webp'});if(!f.length)return;goHome();await addAtt(f)},
