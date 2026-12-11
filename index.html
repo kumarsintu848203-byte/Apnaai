@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0B1020"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="referrer" content="no-referrer"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%230B1020%27/%3E%3Cpath d=%27M16 6l2.6 7.4L26 16l-7.4 2.6L16 26l-2.6-7.4L6 16l7.4-2.6z%27 fill=%27%23FFB547%27/%3E%3C/svg%3E">
-<title>Apna AI</title>
+<title>MAYA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap">
@@ -34,7 +34,7 @@ svg.i.f{fill:currentColor;stroke:none}
 
 #app{position:relative;height:100%;overflow:hidden;background:var(--bg)}
 #screens{position:absolute;inset:0}
-.screen{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);transition:transform .26s cubic-bezier(.2,.8,.2,1),opacity .2s;will-change:transform;overflow:hidden}
+.screen{position:absolute;inset:0;padding-bottom:var(--sab,0px);display:flex;flex-direction:column;background:var(--bg);transition:transform .26s cubic-bezier(.2,.8,.2,1),opacity .2s;will-change:transform;overflow:hidden}
 .screen.from-right{transform:translateX(100%)}
 .screen.from-left{transform:translateX(-100%)}
 .screen.from-bottom{transform:translateY(100%)}
@@ -704,6 +704,9 @@ async function saveFile(name,data){
 
 /* ================= navigation ================= */
 const SCREENS={};
+/* ---- MAYA: एक्शन लॉग (सिर्फ़ इसी फ़ोन पर; चैट का टेक्स्ट नहीं लिखा जाता) ---- */
+function logAct(kind,detail){try{const a=LS.get('maya.alog',[]);a.push({t:Date.now(),k:kind,d:detail||''});while(a.length>200)a.shift();LS.set('maya.alog',a)}catch(e){}}
+
 const NAV=[];
 const topRec=()=>NAV[NAV.length-1];
 function go(id,params={}){
@@ -996,7 +999,7 @@ function sysPrompt({voice=false,extra='',web=false,userText=''}={}){
   const L={hi:'हिंदी (देवनागरी)',en:'English',hinglish:'Hinglish (बोलचाल की हिंदी, रोमन अक्षरों में)',auto:''}[S.lang];
   const st={short:'जवाब बहुत छोटा और सीधा रखो (2 से 4 वाक्य)।',balanced:'जवाब संतुलित रखो: न बहुत छोटा, न बहुत लंबा।',detailed:'जवाब विस्तार से दो: स्टेप, उदाहरण और कारण के साथ।'}[S.style];
   return [
-    'तुम "Apna AI" हो, भारतीय यूज़र्स के लिए बना मददगार और भरोसेमंद AI सहायक।',
+    'तुम "MAYA" हो, भारतीय यूज़र्स के लिए बना मददगार और भरोसेमंद AI सहायक।',
     S.lang==='auto'?'यूज़र जिस भाषा में लिखे, उसी भाषा में जवाब दो।':'जवाब '+L+' में दो (कोड, फ़ॉर्मूले और तकनीकी शब्द ज़रूरत हो तो अंग्रेज़ी में रख सकते हो)।',
     st,
     ((S.lang==='auto'||S.lang==='en')&&devaRatio(String(userText||''))>.2)?'यूज़र ने हिंदी (देवनागरी) में लिखा/बोला है, इसलिए (भाषा-सेटिंग कुछ भी हो) जवाब हमेशा हिंदी (देवनागरी) में दो। "हिंदी में बोलो/बताओ/बातचीत करो" का मतलब है कि अब से हिंदी में जवाब देना है — अंग्रेज़ी में नहीं।':'',
@@ -1029,6 +1032,7 @@ function searchEndpoint(){
 }
 /* Gemini की इमेज-जनरेशन (Worker के /imagegen से): लिखावट और डिज़ाइन वाली इमेज में बेहतर */
 async function geminiImage(prompt,ratio,signal){
+  logAct('image','इमेज बनाई गई');
   const ep=searchEndpoint();if(!ep)throw {code:'no_worker',message:'Worker जुड़ा नहीं है'};
   let r;
   try{r=await fetch(ep.url.replace(/\/search$/,'/imagegen'),{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+ep.key},body:JSON.stringify({prompt,ratio})})}
@@ -1058,6 +1062,7 @@ function searchPlan(t){
   p.q=t;return p;
 }
 async function webSearch(p,signal){
+  logAct('search','इंटरनेट खोज की');
   const ep=searchEndpoint();
   if(!ep)throw {code:'no_worker',message:'इंटरनेट खोज के लिए Worker वाला मॉडल (सेटिंग्स → AI मॉडल) जुड़ा नहीं है'};
   const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),25000);
@@ -1109,7 +1114,7 @@ function chooseTier(text){
 const TIER_NAME={quick:'तेज़',default:'संतुलित',complex:'गहरा'};
 
 /* सभी AI कॉल यहीं से: provider चुनकर चलाता है */
-/* ================= Apna AI: एक ही मॉडल, अंदर सब मॉडल ऑटो ================= */
+/* ================= MAYA: एक ही मॉडल, अंदर सब मॉडल ऑटो ================= */
 const COOL={};   /* मॉडल-id -> कब तक आराम पर (ms टाइमस्टैम्प) */
 const poolAll=()=>Object.values(PROV).filter(p=>!(p.builtin&&!window.claude));
 function modelTraits(p){
@@ -1361,7 +1366,7 @@ function listen({lang,onResult,onEnd,onError}){
       else if(k==='x'){if(t!=='no-speech'&&t!=='aborted')onError&&onError(t)}
       else if(k==='e'){fin()}
     };
-    try{window.ApnaAndroid.startListen((lang||S.voice.lang)==='en'?'en-IN':'hi-IN')}catch(e){window.__apnaSR=null;onError&&onError('start');return null}
+    logAct('voice','माइक सुनना शुरू');try{window.ApnaAndroid.startListen((lang||S.voice.lang)==='en'?'en-IN':'hi-IN')}catch(e){window.__apnaSR=null;onError&&onError('start');return null}
     return {stop(){try{window.ApnaAndroid.stopListen()}catch(e){}},abort(){try{window.ApnaAndroid.stopListen()}catch(e){}}};
   }
   const R=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -1376,7 +1381,7 @@ function listen({lang,onResult,onEnd,onError}){
   }catch(e){onError&&onError('start');return null}
   return r;
 }
-const MIC_MSG='माइक की अनुमति नहीं मिली। फ़ोन की सेटिंग्स → ऐप्स → Apna AI → अनुमतियाँ में माइक चालू करें।';
+const MIC_MSG='माइक की अनुमति नहीं मिली। फ़ोन की सेटिंग्स → ऐप्स → MAYA → अनुमतियाँ में माइक चालू करें।';
 const micErr=er=>er==='unsupported'?'इस ब्राउज़र में माइक उपलब्ध नहीं है':er==='not-allowed'?MIC_MSG:er==='network'?'आवाज़ पहचानने के लिए इंटरनेट / Google की आवाज़-सेवा नहीं मिली':'माइक में गड़बड़ी ('+er+')। थोड़ी देर बाद फिर कोशिश करें';
 
 /* ================= फ़ाइल बनाना: TXT / DOCX / PDF / CSV / XLSX / ZIP ================= */
@@ -1697,8 +1702,9 @@ function persist(){
   chats=chats.filter(c=>c.turns.length&&list.includes(c));
 }
 function ensureSaved(){if(cur.turns.length&&!chats.includes(cur))chats.unshift(cur)}
-const transcript=c=>c.turns.map(t=>(t.role==='user'?'आप: ':'Apna AI: ')+t.content).join('\n\n');
+const transcript=c=>c.turns.map(t=>(t.role==='user'?'आप: ':'MAYA: ')+t.content).join('\n\n');
 function newChat(){
+  logAct('chat','नई चैट शुरू की');
   if(busy&&ctrl)ctrl.abort();
   TTS.stop();cur=newChatObj();pending=[];
 }
@@ -1769,6 +1775,7 @@ function paintAtts(){
 }
 async function addAtt(files){
   if(!files.length)return;
+  logAct('file',files.length+' फ़ाइल/फ़ोटो जोड़ी');
   toast('फ़ाइल पढ़ रहा हूँ…');const bad=[];
   window.PDFPROG=(p,t,m)=>{if(m==='OCR'||p%10===0||p===t)toast((m==='OCR'?'स्कैन पढ़ रहा हूँ (धीरे चलेगा)… ':'पढ़ रहा हूँ… ')+'पेज '+p+'/'+t,2500)};
   for(const f of files){
@@ -1868,7 +1875,7 @@ async function runAssistant({voice=false}={}){
     cur.turns.push({id:uid(),role:'assistant',content:'⚠ '+errMsg(err),by:'',err:true,ts:Date.now()});
   }else if(reply){
     const up=PROV[usedProv]||prov;
-    const label='Apna AI · '+(up&&up.custom?up.label:'Claude '+(TIER_NAME[tier]||''));
+    const label='MAYA · '+(up&&up.custom?up.label:'Claude '+(TIER_NAME[tier]||''));
     cur.turns.push({id:uid(),role:'assistant',content:reply+(cut?'\n\n_(जवाब लंबाई की सीमा पर कट गया — “आगे बढ़ाओ” लिखें।)_':'')+(aborted?'\n\n_(रोका गया)_':''),by:label+' · '+((performance.now()-t0)/1000).toFixed(1)+' सेकंड',ts:Date.now(),voice,cards:wcards});
   }
   cur.updated=Date.now();
@@ -1987,6 +1994,7 @@ async function saveChatImg(i){
 }
 async function sendMessage(text){
   text=(text||'').trim();
+  if(text&&!busy)logAct('chat','संदेश भेजा ('+text.length+' अक्षर)');
   if(busy){ctrl&&ctrl.abort();return}
   if(!text&&!pending.length)return;
   TTS.stop();
@@ -2092,7 +2100,7 @@ SCREENS.menu={from:'none',cls:'drawer',render(node){
   node.innerHTML=`
   <div class="scrim" data-back></div>
   <aside class="dr" role="dialog" aria-label="मेन्यू">
-    <div class="dr-h"><div class="logo">Apna <span>AI</span></div><button class="xb" data-go="search" aria-label="चैट खोजें">${ic('search',20)}</button></div>
+    <div class="dr-h"><div class="logo">MAYA</div><button class="xb" data-go="search" aria-label="चैट खोजें">${ic('search',20)}</button></div>
     <div class="dr-s scroll">
       <div class="mrows">${nr('image','इमेज बनाना',{go:'t_image'})}${nr('video','वीडियो बनाना',{go:'t_video',badge:'नया'})}${nr('clip','फ़ाइल अपलोड',{act:'upload'})}${nr('palette','दिखावट और थीम',{go:'s_appearance'})}${nr('gear','सेटिंग्स',{go:'settings'})}${nr('help','मदद और फ़ीडबैक',{go:'s_help'})}</div>
       <div class="mdv"></div>
@@ -2324,6 +2332,8 @@ SCREENS.settings={render(node){
     ['shield','प्राइवेसी और सुरक्षा','लॉक, अनुमतियाँ और सुरक्षा','s_privacy'],
     ['plug','जुड़े हुए ऐप','कनेक्ट की गई सेवाएँ और फ़ाइलें','s_apps'],
     ['trend','उपयोग और सीमाएँ','आपका उपयोग और उपलब्ध सीमाएँ','s_usage'],
+    ['shield','परमिशन डैशबोर्ड','कौन-सी अनुमति चालू या बंद है','s_perm'],
+    ['history','एक्शन लॉग','ऐप ने क्या-क्या काम किए','s_log'],
     ['help','मदद और जानकारी','सहायता, फ़ीडबैक और ऐप वर्ज़न','s_help']
   ];
   const draw=()=>{node.innerHTML=hdr('सेटिंग्स')+`<div class="scroll"><div class="pad"><div class="card">
@@ -2386,7 +2396,7 @@ SCREENS.s_appearance={render(node){
       ${S.chatbg==='color'?`<div class="accs sm">${BG_COLORS.map(c=>`<button class="acc${S.bgColor===c?' on':''}" style="background:${c}" data-act="bgc" data-v="${c}" aria-label="पृष्ठभूमि ${c}"></button>`).join('')}</div>`:''}
       ${S.chatbg==='photo'?`<div class="row2"><button class="btn sm" data-act="bgp">${ic('image',16)} फ़ोटो चुनें</button>${bgimg?`<img class="bgprev" src="${bgimg}" alt="पृष्ठभूमि पूर्वावलोकन">`:''}</div>`:''}
     </div>`)}
-    ${card(`<div class="padi"><div class="lb">चैट पूर्वावलोकन</div><div class="prev"><div class="pm a">नमस्ते! मैं Apna AI हूँ।</div><div class="pm u">यह मेरा चैट डिज़ाइन है।</div></div></div>`)}`);
+    ${card(`<div class="padi"><div class="lb">चैट पूर्वावलोकन</div><div class="prev"><div class="pm a">नमस्ते! मैं MAYA हूँ।</div><div class="pm u">यह मेरा चैट डिज़ाइन है।</div></div></div>`)}`);
   };
   draw();
   wire(node,{act:{
@@ -2400,7 +2410,7 @@ SCREENS.s_appearance={render(node){
 
 /* ================= नोटिफिकेशन ================= */
 SCREENS.s_notif={render(node){
-  const draw=()=>screenPaint(node,'नोटिफिकेशन',`${intro('तय करें कि Apna AI से कौन-कौन से नोटिफिकेशन आएँ।')}
+  const draw=()=>screenPaint(node,'नोटिफिकेशन',`${intro('तय करें कि MAYA से कौन-कौन से नोटिफिकेशन आएँ।')}
   ${card(`${sw('all','सभी नोटिफिकेशन','सभी ऐप नोटिफिकेशन चालू या बंद करें',S.notif.all)}${dv}
   <div class="${S.notif.all?'':'dimmed'}">
   ${ck('reply','AI जवाब','AI के जवाब से जुड़े नोटिफिकेशन',S.notif.reply)}
@@ -2447,7 +2457,7 @@ SCREENS.s_voice={render(node){
       stt:()=>{S.voice.stt=!S.voice.stt;save();draw();voices()},
       vmode:()=>{S.voice.mode=!S.voice.mode;save();draw();voices()},
       rg:t=>{const k=t.dataset.k;if(k==='ve'){S.voice.engine=t.dataset.v;save();if(t.dataset.v==='gemini')CLOUD.unlock();draw();voices();return}if(k==='gv'){S.voice.gvoice=t.dataset.v;save();rgUpdate(t);return}S.voice.lang=t.dataset.v;save();rgUpdate(t)},
-      say:()=>{const l=S.voice.lang==='en'?'en':'hi';TTS.say(l==='en'?'Hello! I am Apna AI. How can I help you today?':'नमस्ते! मैं आपका अपना AI हूँ। बताइए, आज मैं आपकी क्या मदद करूँ?',{lang:l})},
+      say:()=>{const l=S.voice.lang==='en'?'en':'hi';TTS.say(l==='en'?'Hello! I am MAYA. How can I help you today?':'नमस्ते! मैं आपका अपना AI हूँ। बताइए, आज मैं आपकी क्या मदद करूँ?',{lang:l})},
       vc:t=>{S.voice.voiceURI=t.dataset.v;save();voices()}
     },
     inp:{spd:t=>{S.voice.speed=+t.value;save();$('#spv',node).textContent=S.voice.speed.toFixed(1)+'×'}}
@@ -2459,7 +2469,7 @@ SCREENS.s_model={render(node){
   let innerOpen=false;
   const draw=()=>{
     const provs=Object.values(PROV).filter(p=>!(p.builtin&&!window.claude));
-    screenPaint(node,'AI मॉडल',`${intro('Apna AI अपने-आप सवाल के हिसाब से सही मॉडल चुनता है। कोई मॉडल रुक जाए या उसकी मुफ़्त सीमा पूरी हो जाए तो बिना बताए अगले मॉडल पर चला जाता है।')}
+    screenPaint(node,'AI मॉडल',`${intro('MAYA अपने-आप सवाल के हिसाब से सही मॉडल चुनता है। कोई मॉडल रुक जाए या उसकी मुफ़्त सीमा पूरी हो जाए तो बिना बताए अगले मॉडल पर चला जाता है।')}
     ${card(`<div class="padi">
       ${rg('style','जवाब का तरीका',[['short','Short — छोटा जवाब'],['balanced','Balanced — सामान्य जवाब'],['detailed','Detailed — विस्तार से']],S.style)}
       ${dv}<div class="tt pb">अन्य विकल्प</div>
@@ -2469,8 +2479,8 @@ SCREENS.s_model={render(node){
       ${ck('deep','कठिन सवालों पर अधिक सोच-विचार','गणित, तर्क और कोड के सवालों पर सबसे सक्षम मॉडल',S.deep)}
       ${ck('verify','जवाब को दोबारा जाँचना','हर लंबे जवाब को दूसरी बार जाँचा जाता है (समय और इस्तेमाल दोगुना)',S.verify)}
     </div>`)}
-    ${lbl('Apna AI के अंदर के मॉडल')}
-    ${card(`<div class="prow mcard"><div class="mic">${ic('cpu',26)}</div><div class="grow"><span class="tx"><span class="tt">Apna AI मॉडल</span><span class="ds">${provs.length} मॉडल अंदर · ऑटो चुनाव</span></span></div><span class="tag on">चालू</span><button class="mini" data-act="ptestall" aria-label="जाँचें">${ic('lightning',16)}</button></div>
+    ${lbl('MAYA के अंदर के मॉडल')}
+    ${card(`<div class="prow mcard"><div class="mic">${ic('cpu',26)}</div><div class="grow"><span class="tx"><span class="tt">MAYA मॉडल</span><span class="ds">${provs.length} मॉडल अंदर · ऑटो चुनाव</span></span></div><span class="tag on">चालू</span><button class="mini" data-act="ptestall" aria-label="जाँचें">${ic('lightning',16)}</button></div>
     <div class="padi"><p class="note pad0">यह आपका अपना एक ही मॉडल है, जो सभी काम (चैट, इमेज, वीडियो आदि) के लिए चलता है। सवाल के हिसाब से अंदर का सही मॉडल अपने-आप चुनता है, और किसी की सीमा पूरी हो जाए तो अगले मॉडल पर चला जाता है।</p>
     <button class="btn sm ghost" data-act="minner" id="minnerb">${innerOpen?'अंदर के मॉडल छिपाएँ ▴':'अंदर के मॉडल देखें ▾'}</button></div>
     <div id="minner"${innerOpen?'':' hidden'}>${provs.map(p=>{const cu=coolInfo(p);const mins=cu?Math.max(1,Math.ceil((cu-Date.now())/60000)):0;return `<div class="prow"><div class="grow"><span class="tx"><span class="tt">${esc(p.label)}</span><span class="ds">${esc(String(p.desc||'').split(' · ')[0])}</span></span></div>${cu?`<span class="tag">${mins>180?'Worker में key नहीं':'आराम पर · '+mins+' मिनट'}</span>`:`<span class="tag on">चालू</span>`}${p.custom?`<button class="mini" data-act="ptest" data-v="${esc(p.id)}" aria-label="कनेक्शन जाँचें">${ic('lightning',16)}</button><button class="mini" data-act="pdel" data-v="${esc(p.id)}" aria-label="हटाएँ">${ic('trash',16)}</button>`:`<span class="tag on">बिल्ट-इन</span>`}</div>`}).join('')}<div class="padi"><p class="note pad0">Groq के सारे मुफ़्त मॉडल एक साथ जोड़ने के लिए:</p><button class="btn" data-act="groqall">${ic('plus',18)} Groq के सभी मॉडल जोड़ें</button><p class="note pad0" style="margin-top:10px">Cerebras (बहुत तेज़, मुफ़्त सीमा) के मॉडल जोड़ने के लिए:</p><button class="btn" data-act="cerall">${ic('plus',18)} Cerebras के मॉडल जोड़ें</button><p class="note pad0" style="margin-top:10px">OpenRouter (कई मुफ़्त मॉडल, रोज़ की सीमा कम) जोड़ने के लिए:</p><button class="btn" data-act="orall">${ic('plus',18)} OpenRouter मुफ़्त मॉडल जोड़ें</button></div></div>`)}
@@ -2496,7 +2506,7 @@ SCREENS.s_model={render(node){
           if(S.customs.some(c=>c.url===base&&c.model===model))continue;
           S.customs.push({id:'c'+uid(),name,url:base,model,key:g.key||'',vision:!!v,maxImg:v?3:undefined});n++;
         }
-        save();loadCustoms();draw();toast(n?n+' Groq मॉडल जुड़ गए — अब ये भी Apna AI में अपने-आप चलेंगे':'सभी Groq मॉडल पहले से जुड़े हैं',4000);
+        save();loadCustoms();draw();toast(n?n+' Groq मॉडल जुड़ गए — अब ये भी MAYA में अपने-आप चलेंगे':'सभी Groq मॉडल पहले से जुड़े हैं',4000);
       },
       orall:()=>{
         const g=(S.customs||[]).find(c=>/\/(gemini|openai|groq|cerebras|openrouter)\/v1\/?$/i.test(c.url||''));
@@ -2524,7 +2534,7 @@ SCREENS.s_model={render(node){
       },
       minner:t=>{const b=$('#minner',node);if(!b)return;b.hidden=!b.hidden;innerOpen=!b.hidden;t.textContent=b.hidden?'अंदर के मॉडल देखें ▾':'अंदर के मॉडल छिपाएँ ▴'},
       mgoto:()=>{const f=$('#cn',node);if(f){f.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>f.focus(),350)}},
-      ptestall:async()=>{toast('जाँच रहा हूँ…',1800);try{const r=await ai({prompt:'सिर्फ़ "ठीक" लिखो।',tier:'quick',track:false});const pv=PROV[r&&r.prov];toast('Apna AI चालू है — जवाब आया: '+(pv?pv.label:'ठीक'),4000)}catch(e){toast(errMsg(e),5000)}},
+      ptestall:async()=>{toast('जाँच रहा हूँ…',1800);try{const r=await ai({prompt:'सिर्फ़ "ठीक" लिखो।',tier:'quick',track:false});const pv=PROV[r&&r.prov];toast('MAYA चालू है — जवाब आया: '+(pv?pv.label:'ठीक'),4000)}catch(e){toast(errMsg(e),5000)}},
       pdel:t=>{S.customs=S.customs.filter(c=>c.id!==t.dataset.v);save();loadCustoms();draw()},
       ptest:async t=>{
         const p=PROV[t.dataset.v];if(!p)return;toast('जाँच रहा हूँ…',1800);
@@ -2534,7 +2544,7 @@ SCREENS.s_model={render(node){
         const name=$('#cn',node).value.trim(),url=$('#cu',node).value.trim(),model=$('#cm',node).value.trim(),key=$('#ck',node).value.trim(),imgModel=$('#cim',node).value.trim();
         if(!name||!/^https?:\/\/\S+$/.test(url)||!model){toast('नाम, सही Base URL (http/https) और मॉडल का नाम भरें');return}
         const c={id:'c'+uid(),name,url,model,key,imgModel:$('#cim',node).value.trim()};
-        S.customs.push(c);S.provider=c.id;save();loadCustoms();draw();toast('मॉडल जुड़ गया: '+name+' — अब यह Apna AI में अपने-आप शामिल है');
+        S.customs.push(c);S.provider=c.id;save();loadCustoms();draw();toast('मॉडल जुड़ गया: '+name+' — अब यह MAYA में अपने-आप शामिल है');
       }
     },
     chg:{srch:t=>{S.search.on=t.checked;save()},stav:t=>{S.search.tavily=t.checked;save()},swik:t=>{S.search.wiki=t.checked;save()},deep:t=>{S.deep=t.checked;save()},verify:t=>{S.verify=t.checked;save()}}
@@ -2559,7 +2569,7 @@ SCREENS.s_data={render(node){
       const sh=openSheet({title:'चैट सेव करें',html:`<div class="card flat">${item({i:'doc',t:'सब कुछ एक TXT में',d:'पढ़ने के लिए',act:'t'})}${item({i:'report',t:'PDF',d:'पढ़ने और भेजने के लिए',act:'p'})}${item({i:'code',t:'बैकअप (JSON)',d:'दूसरे डिवाइस पर लौटाने के लिए',act:'j'})}</div>`});
       sh.body.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;sh.close();
         if(b.dataset.act==='t')saveFile('apna-ai-chats.txt',allChatsText());
-        if(b.dataset.act==='p')exportText('pdf',allChatsText(),'Apna AI चैट');
+        if(b.dataset.act==='p')exportText('pdf',allChatsText(),'MAYA चैट');
         if(b.dataset.act==='j')saveFile('apna-ai-backup.json',JSON.stringify({v:1,chats},null,1))});
     },
     import:async()=>{
@@ -2634,7 +2644,7 @@ SCREENS.s_privacy={render(node){
     },
     lockNow:()=>showLock(),
     pw:()=>infoSheet({title:'पासवर्ड बदलें',html:'<p>इस ऐप का कोई अलग पासवर्ड नहीं है। यह आपके Claude अकाउंट से चलता है, इसलिए पासवर्ड और लॉगिन claude.ai की सेटिंग्स में बदले जाते हैं।</p><p>इस ऐप को अपने डिवाइस पर बंद रखने के लिए “ऐप लॉक” (PIN) इस्तेमाल करें।</p>'}),
-    logout:()=>infoSheet({title:'लॉग आउट',html:'<p>लॉगिन Claude अकाउंट का होता है, इसलिए उससे बाहर निकलना claude.ai पर होता है। यहाँ से आप इस ब्राउज़र में रखा Apna AI का सारा डेटा (चैट, सेटिंग्स, फ़ाइलें) हटा सकते हैं।</p>',actions:[{t:'इस डिवाइस का डेटा हटाएँ',f:()=>wipeAll()},{t:'रहने दें',ghost:true}]})
+    logout:()=>infoSheet({title:'लॉग आउट',html:'<p>लॉगिन Claude अकाउंट का होता है, इसलिए उससे बाहर निकलना claude.ai पर होता है। यहाँ से आप इस ब्राउज़र में रखा MAYA का सारा डेटा (चैट, सेटिंग्स, फ़ाइलें) हटा सकते हैं।</p>',actions:[{t:'इस डिवाइस का डेटा हटाएँ',f:()=>wipeAll()},{t:'रहने दें',ghost:true}]})
   }});
 },onShow(rec){rec.node._draw&&rec.node._draw()}};
 function wipeAll(){
@@ -2658,7 +2668,7 @@ SCREENS.s_policy={render(node){
 
 /* ================= जुड़े हुए ऐप ================= */
 SCREENS.s_apps={render(node){
-  const draw=()=>screenPaint(node,'जुड़े हुए ऐप',`${intro('अपने Apna AI को दूसरी सेवाओं से जोड़ें।')}${card([
+  const draw=()=>screenPaint(node,'जुड़े हुए ऐप',`${intro('अपने MAYA को दूसरी सेवाओं से जोड़ें।')}${card([
     item({i:'cloud',t:'क्लाउड स्टोरेज',d:'क्लाउड से फ़ाइल चुनना',badge:'जोड़ें',bk:3,act:'cloud'}),
     item({i:'calendar',t:'कैलेंडर',d:'पढ़ाई और काम के रिमाइंडर',badge:'जोड़ें',bk:3,act:'cal'}),
     item({i:'mail',t:'ईमेल',d:'ईमेल से जुड़े काम',badge:'जोड़ें',bk:3,act:'mail'}),
@@ -2703,16 +2713,52 @@ SCREENS.s_usage={render(node){
 }, onShow(rec){rec.def.render(rec.node)}};
 
 /* ================= मदद और जानकारी ================= */
+
+/* ================= MAYA: परमिशन डैशबोर्ड और एक्शन लॉग (चरण 2) ================= */
+function nativePerm(){try{if(window.ApnaAndroid&&window.ApnaAndroid.permStatus)return JSON.parse(window.ApnaAndroid.permStatus())}catch(e){}return null}
+SCREENS.s_perm={render(node){
+  const draw=()=>{
+    const P=nativePerm(),app=!!P,on=navigator.onLine;
+    const row=(i,t,d,st,ok,btn)=>`<div class="it"><span class="ic">${ic(i,21)}</span><span class="tx"><span class="tt">${t}</span><span class="ds">${d}</span>${btn||''}</span>${pill(st,ok===true?1:ok===false?2:0)}</div>`;
+    const b=(a,t)=>`<button class="btn sm ghost" data-act="${a}" style="margin-top:8px;align-self:flex-start">${t}</button>`;
+    const rows=[
+      row('globe','इंटरनेट','चैट, खोज और इमेज के लिए। यह अनुमति ऐप में हमेशा चालू रहती है।','चालू',true,`<span class="ds">अभी: ${on?'ऑनलाइन':'ऑफ़लाइन'}</span>`),
+      row('mic','माइक्रोफ़ोन','आवाज़ से बोलने के लिए।',!app?'ब्राउज़र मोड':P.mic?'चालू':'बंद',app?!!P.mic:null,app&&!P.mic?b('askmic','चालू करें')+b('opset','फ़ोन सेटिंग्स खोलें'):''),
+      row('mic','आवाज़ पहचान सेवा','फ़ोन की Google/Android आवाज़-सेवा।',!app?'पता नहीं':P.speech?'उपलब्ध':'उपलब्ध नहीं',app?!!P.speech:null),
+      row('image','कैमरा, गैलरी और फ़ाइलें','ऐप के पास स्थायी अनुमति नहीं है। हर बार आप खुद फ़ाइल या फ़ोटो चुनते हैं।','ज़रूरत नहीं',true),
+      row('eye','स्क्रीन पढ़ना (Accessibility)','दूसरे ऐप की स्क्रीन समझने के लिए। यह सुविधा अभी बनी ही नहीं है।','अभी नहीं जोड़ा',false),
+      row('lock','ऑटोमेशन (क्लिक/टाइप)','अपने-आप बटन दबाना या लिखना। अभी पूरी तरह बंद है और कोड में है ही नहीं।','बंद',false)
+    ].join('');
+    screenPaint(node,'परमिशन डैशबोर्ड',`${intro('यहाँ असली स्थिति दिखती है। जो अनुमति फ़ोन ने नहीं दी, वह "बंद" दिखेगी।')}${card(rows)}${app?'':'<p class="note">आप ऐप की जगह ब्राउज़र में हैं, इसलिए फ़ोन की अनुमतियाँ नहीं पढ़ी जा सकतीं।</p>'}<button class="btn ghost" data-act="refresh" style="margin-top:12px">${ic('refresh',16)} फिर जाँचें</button>`);
+  };
+  draw();
+  wire(node,{act:{
+    refresh:()=>{draw();toast('स्थिति ताज़ा की')},
+    askmic:()=>{try{window.ApnaAndroid.askMic();logAct('perm','माइक की अनुमति माँगी')}catch(e){}setTimeout(draw,1500);setTimeout(draw,4000)},
+    opset:()=>{try{window.ApnaAndroid.openSettings();logAct('perm','फ़ोन की ऐप-सेटिंग्स खोली')}catch(e){}}
+  }});
+  node._rf=()=>draw();
+},onShow(rec){rec.def.render(rec.node)}};
+SCREENS.s_log={render(node){
+  const KN={chat:'चैट',search:'खोज',file:'फ़ाइल',voice:'आवाज़',perm:'अनुमति',save:'सेव'};
+  const draw=()=>{
+    const a=LS.get('maya.alog',[]).slice().reverse();
+    const fmt=t=>{const d=new Date(t);return d.toLocaleDateString('hi-IN',{day:'numeric',month:'short'})+', '+d.toLocaleTimeString('hi-IN',{hour:'2-digit',minute:'2-digit'})};
+    screenPaint(node,'एक्शन लॉग',`${intro('ऐप ने जो काम किए उनका रिकॉर्ड। यह सिर्फ़ इसी फ़ोन में रहता है और चैट का टेक्स्ट इसमें नहीं लिखा जाता। अभी कोई ऑटोमेशन नहीं है, इसलिए यहाँ सिर्फ़ आपके अपने किए काम दिखेंगे।')}${a.length?card(a.map(x=>`<div class="it"><span class="tx"><span class="tt">${esc(x.d)}</span><span class="ds">${esc(KN[x.k]||x.k)} · ${fmt(x.t)}</span></span></div>`).join('')):'<p class="note pad0">अभी कोई रिकॉर्ड नहीं है।</p>'}${a.length?`<button class="btn ghost" data-act="clr" style="margin-top:12px">${ic('trash',16)} लॉग साफ़ करें</button>`:''}`);
+  };
+  draw();
+  wire(node,{act:{clr:()=>{LS.set('maya.alog',[]);draw();toast('लॉग साफ़ हो गया')}}});
+}};
 SCREENS.s_help={render(node){
   screenPaint(node,'मदद और जानकारी',`${intro('ऐप की मदद, जानकारी और समस्या की शिकायत यहाँ से करें।')}${card([
     item({i:'help',t:'मदद केंद्र',d:'ऐप इस्तेमाल करने की जानकारी',go:'s_faq',chev:true}),
     item({i:'alert',t:'समस्या बताएँ',d:'बग या तकनीकी समस्या बताना',go:'s_report',chev:true}),
     item({i:'policy',t:'प्राइवेसी पॉलिसी',d:'डेटा और गोपनीयता की जानकारी',go:'s_policy',chev:true}),
-    item({i:'info',t:'Apna AI के बारे में',d:'ऐप का नाम, वर्ज़न और डेवलपर की जानकारी',badge:'v1.0',go:'s_about'})
+    item({i:'info',t:'MAYA के बारे में',d:'ऐप का नाम, वर्ज़न और डेवलपर की जानकारी',badge:'v1.0',go:'s_about'})
   ].join(''))}`);
 }};
 const FAQ=[
-  ['Apna AI कैसे काम करता है?','आप सवाल लिखते हैं, ऐप उसे आपके Claude अकाउंट के ज़रिए Claude को भेजता है और जवाब लिखते हुए दिखाता है। सेटिंग्स → AI मॉडल से आप दूसरा मॉडल भी जोड़ सकते हैं।'],
+  ['MAYA कैसे काम करता है?','आप सवाल लिखते हैं, ऐप उसे आपके Claude अकाउंट के ज़रिए Claude को भेजता है और जवाब लिखते हुए दिखाता है। सेटिंग्स → AI मॉडल से आप दूसरा मॉडल भी जोड़ सकते हैं।'],
   ['AI का जवाब गलत हो तो क्या करें?','कोई भी AI गलत हो सकता है। सेटिंग्स → AI मॉडल में “कठिन सवालों पर अधिक सोच-विचार” और “जवाब को दोबारा जाँचना” चालू करें, या किसी जवाब के नीचे ढाल वाला बटन दबाकर दोबारा जाँच करवाएँ। ज़रूरी तथ्य हमेशा आधिकारिक किताब या साइट से मिलाएँ।'],
   ['मेरी चैट कहाँ सेव होती हैं?','इसी ब्राउज़र में, आपके डिवाइस पर। दूसरे डिवाइस पर ले जाने के लिए सेटिंग्स → डेटा नियंत्रण → चैट सेव करें → बैकअप (JSON) इस्तेमाल करें।'],
   ['फ़ाइल कैसे जोड़ूँ और कौन-सी चलती हैं?','मेन्यू → फ़ाइल अपलोड, या + → क्लाउड फ़ाइलें। TXT, CSV, PDF (जिसमें टेक्स्ट हो), DOCX, XLSX और फ़ोटो चलती हैं। स्कैन की हुई PDF के पेजों को फ़ोटो की तरह भेजें।'],
@@ -2736,12 +2782,12 @@ SCREENS.s_report={render(node){
   draw();
   wire(node,{act:{
     kind:t=>{kind=t.dataset.v;chipSet(node,t)},
-    rcopy:()=>{const v=$('#rtxt',node).value.trim();if(!v){toast('पहले समस्या लिखें');return}copyText('Apna AI v1.0 · '+kind+'\n'+v)},
+    rcopy:()=>{const v=$('#rtxt',node).value.trim();if(!v){toast('पहले समस्या लिखें');return}copyText('MAYA v1.0 · '+kind+'\n'+v)},
     rsave:()=>{const v=$('#rtxt',node).value.trim();if(!v){toast('पहले समस्या लिखें');return}S.feedback.push({t:Date.now(),k:kind,m:v});save();toast('रिपोर्ट सेव हो गई');draw()}
   }});
 }};
 SCREENS.s_about={render(node){
-  screenPaint(node,'Apna AI के बारे में',`<div class="about"><div class="orb-o"><div class="orb"></div></div><div class="ab-n">Apna <span>AI</span></div><div class="ab-v">वर्ज़न 1.0</div></div>
+  screenPaint(node,'MAYA के बारे में',`<div class="about"><div class="orb-o"><div class="orb"></div></div><div class="ab-n">MAYA</div><div class="ab-v">वर्ज़न 1.0</div></div>
   ${card(`<div class="padi"><p class="note">आपका अपना AI साथी: चैट, दस्तावेज़, टेबल, कोड, रिसर्च, पढ़ाई, अनुवाद और फ़ोटो के काम एक ही ऐप में।</p>${dv}
   <div class="kv"><span>जवाब देने वाला</span><b>Claude (आपके अकाउंट से)</b></div>
   <div class="kv"><span>दूसरे मॉडल</span><b>सेटिंग्स → AI मॉडल से जोड़ें</b></div>
@@ -2789,7 +2835,7 @@ f_research:{title:'डीप रिसर्च',intro:'किसी विष�
  rows:[['globe','Web Research','अलग-अलग वेबसाइटों से जानकारी खोजना',{mode:'research'}],['book','विस्तृत रिपोर्ट','परिचय, मुख्य बिंदुओं और निष्कर्ष के साथ',{mode:'report'}],['compare','तुलना (Comparison)','उत्पादों, तकनीकों या विषयों की तुलना',{mode:'compare'}],['bookmark','Sources & Citations','स्रोतों के लिंक और संदर्भ दिखाना',{mode:'sources'}],['download','Report Export','रिपोर्ट को PDF या DOCX में सेव करना',{mode:'report'}]],
  chips:[['Start Research',{mode:'research'}],['Research Progress',{mode:'research'}],['View Sources',{mode:'sources'}],['Generate Report',{mode:'report'}],['Export Report',{mode:'report'}]],
  ex:'“भारत में 2026 में उपलब्ध AI ऐप्स की तुलना करो।” AI जानकारी खोजकर स्रोत जाँचता है और तुलना के साथ रिपोर्ट बनाता है।',try:{mode:'compare',prompt:'भारत में लोकप्रिय AI चैट ऐप्स की तुलना'},cta:'रिसर्च शुरू करें'},
-f_study:{title:'स्टडी मोड',intro:'Apna AI शिक्षक की तरह पढ़ाए, सवाल पूछे, जवाब जाँचे और आसान भाषा में समझाए।',tool:'t_study',
+f_study:{title:'स्टडी मोड',intro:'MAYA शिक्षक की तरह पढ़ाए, सवाल पूछे, जवाब जाँचे और आसान भाषा में समझाए।',tool:'t_study',
  rows:[['book','Learn a Topic','किसी भी विषय को आसान भाषा में सीखना',{mode:'learn'}],['quiz','Practice Questions','एक-एक करके अभ्यास के सवाल हल करना',{mode:'practice'}],['shield','Answer Checking','जवाब सही या गलत, कारण समझाकर',{mode:'check'}],['bulb','Shortcuts & Hints','गणित और दूसरे विषयों के आसान तरीके',{mode:'hints'}],['trend','Progress Tracking','कितने सवाल सही हुए और कहाँ सुधार चाहिए',{mode:'progress'}]],
  chips:[['Choose Subject',{mode:'practice'}],['Class / Exam',{mode:'practice'}],['Start Practice',{mode:'practice'}],['Hint',{mode:'hints'}],['Explain Answer',{mode:'check'}],['My Progress',{mode:'progress'}]],
  ex:'आप “त्रिभुज” चुनते हैं। AI एक सवाल देता है, आप जवाब देते हैं, फिर AI सही या गलत बताकर आसान हिंदी में हल समझाता है।',try:{mode:'practice',subject:'गणित',topic:'त्रिभुज'},cta:'अभ्यास शुरू करें'},
@@ -2797,7 +2843,7 @@ f_translate:{title:'अनुवाद',intro:'किसी भी भाषा 
  rows:[['translate','Text Translation','हिंदी से अंग्रेज़ी, अंग्रेज़ी से हिंदी आदि',{mode:'text'}],['mic','Voice Translation','बोली गई बात को पहचानकर दूसरी भाषा में बदलना',{mode:'voice'}],['image','Image Translation','फोटो में लिखे टेक्स्ट का अनुवाद करना',{mode:'image'}],['doc','Document Translation','PDF या दूसरे दस्तावेज़ों का अनुवाद करना',{mode:'doc'}],['volume','Listen to Translation','अनुवादित टेक्स्ट को आवाज़ में सुनना',{mode:'text',listen:1}]],
  chips:[['हिंदी → English',{from:'hi',to:'en'}],['English → हिंदी',{from:'en',to:'hi'}]],
  ex:'“आप कैसे हैं?” → “How are you?”',try:{mode:'text',from:'hi',to:'en',text:'आप कैसे हैं?'},cta:'अनुवाद करें'},
-f_photo:{title:'फ़ोटो में बदलाव',intro:'अपनी फ़ोटो अपलोड करके Apna AI से उसमें बदलाव करवाइए।',tool:'t_photo',
+f_photo:{title:'फ़ोटो में बदलाव',intro:'अपनी फ़ोटो अपलोड करके MAYA से उसमें बदलाव करवाइए।',tool:'t_photo',
  rows:[['image','Upload Photo','मोबाइल की गैलरी से फ़ोटो चुनना',{mode:'upload'}],['eraser','Remove Objects','फ़ोटो से अनचाही चीज़ें हटाना',{tab:'hide'}],['sun','Change Background','फ़ोटो की पृष्ठभूमि बदलना',{tab:'bg'}],['wand','AI Edit','लिखकर बताना कि क्या बदलाव चाहिए',{tab:'ai'}],['download','Save Image','बदली हुई फ़ोटो मोबाइल में सेव करना',{mode:'save'}]],
  chips:[['फ़ोटो में टेक्स्ट जोड़ना',{tab:'text'}],['पुरानी फ़ोटो सुधारना',{tab:'fix'}],['फ़ोटो का टेक्स्ट पढ़ना',{tab:'read'}]],
  ex:'फ़ोटो अपलोड करके लिखिए, “इस फ़ोटो का बैकग्राउंड पहाड़ों वाला कर दो।”',try:{mode:'upload',tab:'ai'},cta:'एडिट शुरू करें'},
@@ -2808,7 +2854,7 @@ f_cloud:{title:'क्लाउड फ़ाइलें',intro:'ऑनलाइ
 f_templates:{title:'तैयार प्रारूप',intro:'पहले से बने प्रारूप चुनिए और जल्दी से अपना काम पूरा कीजिए।',tool:'t_templates',
  rows:[['mail','Email Templates','छुट्टी, नौकरी और औपचारिक ईमेल के प्रारूप',{cat:'email'}],['resume','Resume Templates','अलग-अलग नौकरियों के लिए रिज़्यूमे',{cat:'resume'}],['cap','Study Templates','नोट्स, टाइमटेबल और परीक्षा की तैयारी',{cat:'study'}],['doc','Application Templates','स्कूल, कॉलेज और कार्यालय के आवेदन',{cat:'app'}],['bookmark','My Templates','अपने पसंदीदा प्रारूप सेव करना',{cat:'mine'}]],
  chips:[['Choose Template',{}],['Preview',{}],['Customize',{}],['Generate',{}],['Save Template',{cat:'mine'}]],
- ex:'आप “Leave Application” चुनते हैं, छुट्टी की तारीख भरते हैं और Generate दबाते हैं। Apna AI पूरा आवेदन तैयार कर देता है।',try:{cat:'app',open:'app-leave'},cta:'प्रारूप चुनें'}
+ ex:'आप “Leave Application” चुनते हैं, छुट्टी की तारीख भरते हैं और Generate दबाते हैं। MAYA पूरा आवेदन तैयार कर देता है।',try:{cat:'app',open:'app-leave'},cta:'प्रारूप चुनें'}
 };
 Object.keys(LAND).forEach(id=>{
   const L=LAND[id];
@@ -4174,7 +4220,7 @@ function drawVid(cv,sc,t){
   wrapLines(c,s.text,W*.82).forEach(l=>{c.fillText(l,W/2,y);y+=fs*1.4});
   c.shadowBlur=0;c.globalAlpha=1;
   c.fillStyle='rgba(255,255,255,.25)';c.fillRect(W*.08,H-sz*.05,W*.84,4);c.fillStyle='#fff';c.fillRect(W*.08,H-sz*.05,W*.84*Math.min(1,t/vidTotal(sc)),4);
-  c.font=`400 ${Math.round(sz*.03)}px Hind,sans-serif`;c.fillStyle='rgba(255,255,255,.7)';c.textAlign='right';c.fillText('Apna AI',W*.92,H-sz*.07);
+  c.font=`400 ${Math.round(sz*.03)}px Hind,sans-serif`;c.fillStyle='rgba(255,255,255,.7)';c.textAlign='right';c.fillText('MAYA',W*.92,H-sz*.07);
 }
 SCREENS.t_video={render(node,p){
   const V=T.vid;if(p.prompt)V.prompt=p.prompt;
